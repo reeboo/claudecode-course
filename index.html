@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code 体系化学习课程</title>
+<style>
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#e6edf3;--text2:#8b949e;--accent:#58a6ff;--green:#3fb950;--yellow:#d29922;--red:#f85149;--purple:#bc8cff;--card:#161b22;--term-bg:#0d1117;--cmd:#79c0ff;--output:#8b949e;--success:#3fb950;--star:#d29922}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.app{display:flex;height:100vh}
+.sidebar{width:280px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.sidebar-header{padding:20px;border-bottom:1px solid var(--border)}
+.sidebar-header h1{font-size:16px;display:flex;align-items:center;gap:8px}
+.sidebar-header .subtitle{font-size:11px;color:var(--text2);margin-top:4px}
+.progress-overview{padding:16px 20px;border-bottom:1px solid var(--border)}
+.progress-bar-bg{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:8px}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--accent));border-radius:3px;transition:width .5s}
+.progress-text{font-size:12px;color:var(--text2);display:flex;justify-content:space-between}
+.course-tree{flex:1;overflow-y:auto;padding:12px 0}
+.module-group{margin-bottom:4px}
+.module-header{padding:8px 20px;font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:color .2s}
+.module-header:hover{color:var(--text)}
+.module-header .arrow{font-size:10px;transition:transform .2s}
+.module-header.open .arrow{transform:rotate(90deg)}
+.module-lessons{display:none}
+.module-header.open+.module-lessons{display:block}
+.lesson-item{padding:7px 20px 7px 36px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:all .15s;border-left:2px solid transparent}
+.lesson-item:hover{background:var(--bg3)}
+.lesson-item.active{background:var(--bg3);border-left-color:var(--accent);color:var(--accent)}
+.lesson-item .stars{margin-left:auto;display:flex;gap:2px;font-size:10px}
+.lesson-item .stars .star{color:var(--border)}
+.lesson-item .stars .star.earned{color:var(--star)}
+.lesson-item .done-badge{background:var(--green);color:#000;font-size:9px;padding:1px 6px;border-radius:8px;font-weight:700;margin-left:auto}
+.content-header{padding:20px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.content-header h2{font-size:20px}
+.content-header .lesson-meta{font-size:12px;color:var(--text2)}
+.content-body{flex:1;overflow-y:auto;padding:28px 32px}
+.content-body h3{font-size:15px;color:var(--accent);margin:24px 0 12px;display:flex;align-items:center;gap:8px}
+.content-body h3:first-child{margin-top:0}
+.content-body p{font-size:14px;line-height:1.7;margin-bottom:12px;color:var(--text)}
+.content-body .tag{display:inline-block;background:var(--bg3);color:var(--accent);padding:2px 8px;border-radius:4px;font-size:12px;font-family:'SF Mono',Consolas,monospace;margin:2px 0}
+.content-body .important{background:rgba(248,81,73,.1);border-left:3px solid var(--red);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:13px}
+.content-body .tip{background:rgba(63,185,80,.08);border-left:3px solid var(--green);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:13px}
+.content-body pre.code-block{background:var(--bg3);padding:12px;border-radius:8px;font-size:12px;overflow-x:auto;font-family:'SF Mono',Consolas,monospace;line-height:1.6;margin:12px 0;color:var(--text)}
+.terminal{background:var(--term-bg);border:1px solid var(--border);border-radius:10px;margin:16px 0;overflow:hidden;font-family:'SF Mono',Consolas,monospace;font-size:13px}
+.terminal-header{background:var(--bg3);padding:8px 14px;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)}
+.terminal-header .dot{width:10px;height:10px;border-radius:50%}
+.terminal-body{padding:14px;min-height:80px;max-height:300px;overflow-y:auto;line-height:1.6}
+.terminal-body .prompt{color:var(--green)}
+.terminal-body .cmd-text{color:var(--cmd)}
+.terminal-body .output{color:var(--output)}
+.terminal-input{display:flex;align-items:center;padding:10px 14px;border-top:1px solid var(--border);background:var(--bg3)}
+.terminal-input .prompt-sym{color:var(--green);margin-right:8px;font-family:'SF Mono',Consolas,monospace;font-size:13px;white-space:nowrap}
+.terminal-input input{flex:1;background:transparent;border:none;color:var(--text);font-family:'SF Mono',Consolas,monospace;font-size:13px;outline:none}
+.terminal-input .submit-btn{background:var(--accent);color:#000;border:none;padding:4px 12px;border-radius:4px;font-size:11px;cursor:pointer;font-weight:600;margin-left:8px}
+.task-list{margin:16px 0}
+.task-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer;transition:all .2s}
+.task-item:hover{border-color:var(--accent)}
+.task-item.done{border-color:var(--green);opacity:.7}
+.task-item .check{width:20px;height:20px;border:2px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;font-size:12px}
+.task-item.done .check{background:var(--green);border-color:var(--green);color:#000}
+.task-item .task-text{font-size:13px;line-height:1.5}
+.task-item .task-text code{background:var(--bg3);padding:1px 6px;border-radius:3px;font-family:'SF Mono',Consolas,monospace;font-size:12px;color:var(--accent)}
+.stars-row{display:flex;gap:16px;margin:20px 0;padding:16px;background:var(--bg2);border-radius:10px;border:1px solid var(--border)}
+.star-box{flex:1;text-align:center;padding:12px;border-radius:8px;background:var(--bg3);transition:all .3s;cursor:pointer}
+.star-box.earned{background:rgba(210,153,34,.1);border:1px solid var(--star)}
+.star-box .star-icon{font-size:24px;display:block;margin-bottom:4px}
+.star-box .star-icon.off{opacity:.2}
+.star-box .star-label{font-size:11px;color:var(--text2)}
+.star-box.earned .star-label{color:var(--star)}
+.nav-row{display:flex;gap:12px;margin-top:28px;padding-top:20px;border-top:1px solid var(--border)}
+.nav-btn{flex:1;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:13px;cursor:pointer;transition:all .2s;text-align:center}
+.nav-btn:hover{border-color:var(--accent);color:var(--accent)}
+.nav-btn.primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+.nav-btn.primary:hover{opacity:.9}
+.nav-btn:disabled{opacity:.3;cursor:not-allowed}
+.dashboard{max-width:600px;margin:0 auto;padding:40px 0;text-align:center}
+.dashboard .big-icon{font-size:64px;margin-bottom:16px}
+.dashboard h2{font-size:28px;margin-bottom:8px}
+.dashboard .desc{color:var(--text2);font-size:15px;margin-bottom:32px;line-height:1.6}
+.dash-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:32px}
+.dash-stat{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.dash-stat .val{font-size:28px;font-weight:700;color:var(--accent)}
+.dash-stat .label{font-size:12px;color:var(--text2);margin-top:4px}
+.start-btn{padding:14px 40px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--accent),var(--purple));color:#000;font-size:16px;font-weight:700;cursor:pointer;transition:transform .2s}
+.start-btn:hover{transform:scale(1.05)}
+.module-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px;cursor:pointer;transition:all .2s;text-align:left}
+.module-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.module-card .mc-num{font-size:12px;color:var(--accent);font-weight:700}
+.module-card .mc-title{font-size:16px;font-weight:600;margin:4px 0}
+.module-card .mc-desc{font-size:13px;color:var(--text2)}
+.module-card .mc-progress{margin-top:10px;display:flex;align-items:center;gap:8px}
+.module-card .mc-bar{flex:1;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.module-card .mc-bar-fill{height:100%;background:var(--green);border-radius:2px}
+.module-card .mc-pct{font-size:11px;color:var(--text2)}
+@media(max-width:768px){.sidebar{width:220px}.content-body{padding:20px 16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h1><span class="logo">⚡</span> Claude Code 课程</h1>
+      <div class="subtitle">由浅入深 · 体系化掌握</div>
+    </div>
+    <div class="progress-overview">
+      <div class="progress-text"><span>总体进度</span><span id="total-pct">0%</span></div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="total-bar" style="width:0%"></div></div>
+    </div>
+    <div class="course-tree" id="course-tree"></div>
+  </div>
+  <div class="main">
+    <div class="content-header" id="content-header"></div>
+    <div class="content-body" id="content-body"></div>
+  </div>
+</div>
+<script>
+// ============================================================
+//  课程数据
+// ============================================================
+var COURSE=[
+{id:'m1',title:'初识 Claude Code',desc:'安装、启动、基础操作',lessons:[
+
+{id:1,title:'安装与启动',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>什么是 Claude Code？</h3>'
++'<p>Claude Code 是 Anthropic 推出的 AI 编程助手命令行工具。它直接在终端中运行，能读代码、改代码、执行命令、管理 Git，是真正的"配对编程"伙伴——不是替你写代码，而是和你一起写。</p>'
++'<h3>安装方式</h3>'
++'<p><b>方式一：npm（推荐）</b></p>'
++'<p><span class="tag">npm install -g @anthropic-ai/claude-code</span></p>'
++'<p>需要 Node.js 18+。安装后 <span class="tag">claude</span> 命令全局可用。</p>'
++'<p><b>方式二：Homebrew（macOS）</b></p>'
++'<p><span class="tag">brew install claude-code</span></p>'
++'<p><b>方式三：原生安装器</b></p>'
++'<p><span class="tag">claude install</span> 安装稳定版，<span class="tag">claude install latest</span> 安装最新版。</p>'
++'<h3>系统要求</h3>'
++'<p>• macOS 12+、Ubuntu 20.04+、Windows (WSL2)</p>'
++'<p>• Node.js 18+（npm 安装方式）</p>'
++'<p>• 内存建议 4GB+，磁盘约 200MB</p>'
++'<h3>认证方式（四种路径）</h3>'
++'<p><b>1. API Key</b>：<span class="tag">export ANTHROPIC_API_KEY=sk-ant-xxxxx</span></p>'
++'<p><b>2. OAuth</b>：<span class="tag">claude auth</span> 浏览器登录，Token 存储在系统 keychain</p>'
++'<p><b>3. Amazon Bedrock</b>：设置 <span class="tag">CLAUDE_CODE_USE_BEDROCK=1</span> + AWS 凭证</p>'
++'<p><b>4. Google Vertex AI</b>：设置 <span class="tag">CLAUDE_CODE_USE_VERTEX=1</span> + GCP 凭证</p>'
++'<h3>核心启动标志</h3>'
++'<p>• <span class="tag">claude -p "问题"</span> — 非交互模式，输出后退出</p>'
++'<p>• <span class="tag">claude -c</span> — 继续最近一次会话</p>'
++'<p>• <span class="tag">claude -r</span> — 交互式选择历史会话恢复</p>'
++'<p>• <span class="tag">claude --model opus</span> — 指定模型</p>'
++'<p>• <span class="tag">claude --effort high</span> — 深度思考模式</p>'
++'<p>• <span class="tag">claude --help</span> — 查看所有选项</p>'
++'<div class="tip">首次启动会触发工作区信任对话框——只在可信目录中运行 Claude Code。未认证时自动引导 claude auth 流程。</div>',
+terminal:{prompts:['claude','claude -p "1+1等于几"','claude --help'],responses:['🤖 已进入 Claude Code 交互会话...\n> 你好！我是 Claude Code，有什么可以帮你？\n\n输入问题开始对话，/quit 退出','2\n\n(非交互模式，输出后直接退出)','用法: claude [选项]\n\n选项:\n  -p, --print       非交互模式\n  -c, --continue    继续上次会话\n  -r, --resume      恢复历史会话\n  --model           指定模型\n  --effort          思考深度\n  --permission-mode 权限模式\n  -w, --worktree    在隔离worktree中工作\n  --add-dir         授权额外目录\n  --bare            最小模式(CI用)\n  -h, --help        显示帮助']},
+tasks:['在终端运行 claude 启动交互会话','使用 claude -p "你好" 体验单次提问模式','运行 claude --help 查看所有启动标志']
+},
+
+{id:2,title:'文件操作三剑客',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>Read — 读取文件</h3>'
++'<p>Read 工具读取文件内容，返回带行号的输出（cat -n 格式，行号从 1 开始）。</p>'
++'<p>• <b>大文件</b>：超过 2000 行会自动分批，可用 offset + limit 参数指定范围</p>'
++'<p>• <b>图片</b>（PNG, JPG）：Claude 以多模态方式理解图片内容</p>'
++'<p>• <b>PDF</b>：必须提供 pages 参数（如 "1-5"），每次最多 20 页</p>'
++'<p>• <b>Jupyter Notebook</b>（.ipynb）：解析所有 cell，合并代码、文本和可视化</p>'
++'<p>• <b>二进制文件</b>：无法读取，会返回错误</p>'
++'<p>最佳实践：先读前 50 行了解结构，再按需读取特定区域。</p>'
++'<h3>Edit — 精确替换</h3>'
++'<p>Edit 做精确字符串替换：指定 <span class="tag">old_string</span> 和 <span class="tag">new_string</span>，只改需要改的部分。</p>'
++'<p><b>核心机制</b>：</p>'
++'<p>• old_string 必须<b>精确匹配</b>文件内容——包括缩进、空格、换行符</p>'
++'<p>• old_string 默认必须在文件中<b>唯一</b>；不唯一时需设 replace_all=true</p>'
++'<p>• Edit 不使用行号，完全依赖字符串匹配——这是与 sed 的关键区别</p>'
++'<p>• new_string 为空字符串时效果是删除 old_string</p>'
++'<pre class="code-block"># 不好——"return result" 可能不唯一\nold_string: "return result"\n\n# 好——包含上下文确保唯一\nold_string: "function calculateTotal(items) {\\n  return result\\n}"</pre>'
++'<h3>Write — 创建或完全重写</h3>'
++'<p>Write 创建新文件或完全覆写现有文件。</p>'
++'<h3>何时用哪个工具？</h3>'
++'<p>• <b>创建新文件</b> → Write</p>'
++'<p>• <b>修改少量代码</b> → Edit（精确替换，不影响未修改部分）</p>'
++'<p>• <b>大量重写（>50% 变更）</b> → Write（多处 Edit 调用效率低）</p>'
++'<p>• <b>配置文件微调</b> → Edit（保留注释和格式）</p>'
++'<div class="important">常见错误：old_string 不匹配文件实际内容。解决方法：先 Read 文件，复制精确文本作为 old_string。特别注意缩进（空格 vs Tab）和行尾符号。</div>',
+terminal:{prompts:['读一下 config.json','修改端口号','创建新文件'],responses:['📄 读取 config.json (42行)\n\n  1 | {\n  2 |   "port": 3000,\n  3 |   "host": "localhost",\n  ...\n\n提示: 超过2000行的文件会自动分批读取','✏️ 编辑 config.json\n  old: "port": 3000\n  new: "port": 8080\n  已完成 1 处替换\n\nEdit 依赖精确字符串匹配，不是行号','📝 创建 utils.js\n  ✅ 文件已写入 (28行)\n\nWrite 适合创建新文件或完全重写\n修改现有文件优先用 Edit']},
+tasks:['让 Claude 用 Read 读取一个项目文件，观察行号格式','让 Claude 用 Edit 修改文件中的某个值，体验精确匹配机制','让 Claude 用 Write 创建一个新文件']
+},
+
+{id:3,title:'Bash 执行',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>Bash 工具基础</h3>'
++'<p>Claude 可以通过 Bash 工具执行 Shell 命令，这是它最强大的能力之一。</p>'
++'<h3>自动允许的命令（只读类，无需确认）</h3>'
++'<p>• 目录浏览：<span class="tag">ls</span>、<span class="tag">find</span>、<span class="tag">tree</span></p>'
++'<p>• 文件查看：<span class="tag">cat</span>、<span class="tag">head</span>、<span class="tag">tail</span>、<span class="tag">grep</span>、<span class="tag">wc</span></p>'
++'<p>• Git 读取：<span class="tag">git status</span>、<span class="tag">git diff</span>、<span class="tag">git log</span></p>'
++'<p>• 环境信息：<span class="tag">which</span>、<span class="tag">env</span>、<span class="tag">node --version</span></p>'
++'<h3>需要确认的命令（写操作类）</h3>'
++'<p>• 文件修改：<span class="tag">rm</span>、<span class="tag">mv</span>、<span class="tag">cp</span>、<span class="tag">mkdir</span></p>'
++'<p>• 包管理：<span class="tag">npm install</span>、<span class="tag">pip install</span></p>'
++'<p>• Git 写操作：<span class="tag">git add</span>、<span class="tag">git commit</span>、<span class="tag">git push</span></p>'
++'<h3>重要行为特性</h3>'
++'<p>• <b>超时</b>：默认 120 秒，最大 600 秒（10 分钟）</p>'
++'<p>• <b>后台运行</b>：run_in_background 参数，适合开发服务器等长任务</p>'
++'<p>• <b>工作目录持久</b>：但 shell 环境不持久（export/alias 跨调用丢失）</p>'
++'<p>• <b>复合命令</b>：<span class="tag">&&</span> 连接的命令，权限检查基于整体</p>'
++'<h3>常见陷阱</h3>'
++'<p>• <b>交互式命令挂起</b>：vim、less、top 等需要 TTY 的命令会超时</p>'
++'<p>• <b>shell 状态不持久</b>：每次调用是新进程，export 不会跨调用保留</p>'
++'<p>• <b>避免 cd</b>：用绝对路径而非 cd，避免目录状态混淆</p>'
++'<p>• <b>开发服务器</b>：必须用后台运行，否则会阻塞整个会话</p>'
++'<div class="tip">在命令中设置临时环境变量：NODE_ENV=production npm run build。Claude 会自动注入 settings.json 中配置的 env 到 Bash 环境。</div>',
+terminal:{prompts:['运行测试','npm install axios','git status'],responses:['$ npm test\n\nPASS  src/app.test.js\n  ✓ should render (12ms)\n  ✓ should handle click (8ms)\n\nTests: 2 passed, 2 total\n\n只读命令自动允许，无需确认','⚠️ 需要确认: npm install axios\n\n写操作类命令需要你批准后才会执行\n你可以在 permissions.allow 中预放行常用命令\n\n+ axios@1.6.0\nadded 1 package in 2s','$ git status\nOn branch feature/login\nChanges not staged:\n  modified:   src/login.js\n\nUntracked:\n  src/utils.js\n\ngit status 是只读命令，自动允许']},
+tasks:['让 Claude 运行项目测试（npm test）','让 Claude 安装一个 npm 包，体验权限确认流程','让 Claude 执行 git log --oneline -5 查看提交历史']
+},
+
+{id:4,title:'会话管理',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>继续与恢复会话</h3>'
++'<p><span class="tag">claude -c</span> — 继续当前目录最近一次对话，保留完整历史和上下文</p>'
++'<p><span class="tag">claude -r</span> — 交互式选择历史会话恢复，可跨目录</p>'
++'<p><span class="tag">claude -r abc123</span> — 按会话 ID 恢复指定会话</p>'
++'<p><span class="tag">claude -r --fork-session</span> — 恢复时创建分支，原会话保持不变</p>'
++'<p><span class="tag">claude --from-pr 42</span> — 恢复关联 PR #42 的会话</p>'
++'<h3>会话存储</h3>'
++'<p>会话数据存储在 <span class="tag">~/.claude/projects/</span> 目录下，按项目路径哈希组织。重启机器后会话仍然可用。</p>'
++'<h3>会话内命令</h3>'
++'<p>• <span class="tag">/compact</span> — 压缩对话上下文，保留关键信息，丢弃冗余细节</p>'
++'<p>• <span class="tag">/cost</span> — 查看当前会话的 token 使用量和费用</p>'
++'<p>• <span class="tag">/clear</span> — 清空当前对话重新开始（会话已保存可恢复）</p>'
++'<p>• <span class="tag">/quit</span> — 退出 Claude Code</p>'
++'<h3>/compact 详解</h3>'
++'<p>长对话可从 150K+ tokens 压缩到 30-50K tokens，节省 60-80%。Claude 保留关键决策和代码变更，丢弃中间探索过程。</p>'
++'<p>• 完成一个复杂任务阶段后主动执行 /compact</p>'
++'<p>• 切换任务方向前执行 /compact</p>'
++'<p>• 不要在需要精确回溯时执行（压缩后无法恢复原始对话细节）</p>'
++'<h3>/clear vs /quit</h3>'
++'<p>/clear 清空对话但保持 MCP 服务器运行；/quit 完全退出。两者都会保存会话，可通过 -r 恢复。</p>'
++'<div class="tip">上下文接近限制时 Claude 会自动触发 compact。CLAUDE.md 内容始终保留，不受压缩影响。</div>',
+terminal:{prompts:['claude -c','/compact','/cost'],responses:['🔄 恢复上次会话...\n> 好的，我们继续之前的重构工作。\n\nclaude -c 自动加载当前目录最近的会话\n保留完整对话历史和上下文','✂️ 上下文已压缩\n  原始: 48,000 tokens\n  压缩后: 12,000 tokens\n  保留了所有关键代码和决策\n\n建议在每个任务阶段后主动执行','💰 费用统计:\n  输入: 52,000 tokens ($0.16)\n  输出: 8,200 tokens ($0.25)\n  缓存命中: 40,000 tokens ($0.02)\n  总计: $0.43\n\n使用第三方代理时费用可能不准确']},
+tasks:['使用 claude -c 继续上次会话','在长对话中使用 /compact 压缩上下文','使用 /cost 查看 token 消耗情况']
+},
+
+{id:5,title:'日常开发流',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>高效提示模式</h3>'
++'<p><b>1. 上下文先行</b>——给出明确目标而非模糊指令：</p>'
++'<p>差：<span class="tag">修改这个函数</span></p>'
++'<p>好：<span class="tag">在 src/lib/auth.ts 的 validateToken 中添加对过期 token 的检查</span></p>'
++'<p><b>2. 一次给完整上下文</b>——比逐步指令更高效：</p>'
++'<p>Claude 能一次完成多步操作。信任它，给完整任务描述。</p>'
++'<p><b>3. 引用特定文件</b>——直接指定文件路径：</p>'
++'<p><span class="tag">查看 src/components/Button.tsx，添加 disabled 属性</span></p>'
++'<h3>常见工作流</h3>'
++'<p><b>Bug 修复</b>：描述现象而非猜测原因 → 让 Claude 先诊断 → 修复后要求写测试</p>'
++'<p><b>功能开发</b>：描述功能需求（非实现细节）→ 列出需修改区域 → 一次一个功能</p>'
++'<p><b>重构</b>：强调"保持现有行为不变"→ 先分析再动手 → 重构后运行测试</p>'
++'<h3>Plan 模式 vs 直接执行</h3>'
++'<p>• 大型重构、架构变更 → 先用 Plan 模式（<span class="tag">--permission-mode plan</span>）</p>'
++'<p>• 添加新功能、修复 lint → 直接执行</p>'
++'<p>• 混合策略：先说"先只分析不修改"，确认方案后再动手</p>'
++'<h3>典型开发循环</h3>'
++'<p>1. <b>提问</b> → "这个函数有 bug 吗？"</p>'
++'<p>2. <b>改代码</b> → "修复这个 bug，加上 null check"</p>'
++'<p>3. <b>跑测试</b> → "运行测试确保没有回归"</p>'
++'<p>4. <b>提交</b> → "提交这次修改"</p>'
++'<div class="tip">利用 CLAUDE.md 自动加载上下文——项目规范写在里面，不用每次重复说明。子目录也可以有 CLAUDE.md，进入时自动加载。</div>',
+terminal:{prompts:['这个函数有bug吗','修复并跑测试','提交修改'],responses:['🔍 分析 login() 函数...\n\n⚠️ 发现 1 个问题:\n  - 未处理 user 为 null 的情况\n  - 第15行: user.name 可能抛出 TypeError\n\n建议: 添加 null check\n\nClaude 会先诊断，不急于修改','✏️ 修复中...\n  + 添加 null check (第15行)\n\n$ npm test\n  ✅ 4 passed, 0 failed\n\n修复完成，测试全部通过！\n建议: 为此 bug 添加回归测试','📝 提交修改...\n\n$ git add src/login.js\n$ git commit -m "fix: add null check in login"\n\n✅ 已提交: abc1234\n\n遵循 CLAUDE.md 中的 commit 规范']},
+tasks:['用 Claude 分析一段代码的潜在问题','让 Claude 修复一个 bug 并运行测试验证','让 Claude 按照项目 commit 规范提交代码']
+}
+
+]},
+{id:'m2',title:'项目配置',desc:'CLAUDE.md、权限、模型调优',lessons:[
+
+{id:6,title:'CLAUDE.md 编写',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>什么是 CLAUDE.md？</h3>'
++'<p>CLAUDE.md 是 Claude 的"项目说明书"，采用 Markdown 格式，每次会话自动加载到系统提示中。它告诉 Claude 如何在特定项目中工作。</p>'
++'<h3>三个层级（全部合并读取）</h3>'
++'<p>• <span class="tag">~/.claude/CLAUDE.md</span> — 用户全局（所有项目）</p>'
++'<p>• <span class="tag">&lt;project&gt;/CLAUDE.md</span> — 项目级（团队共享，提交 Git）</p>'
++'<p>• <span class="tag">&lt;project&gt;/.claude/CLAUDE.md</span> — 项目本地（个人偏好，不提交）</p>'
++'<p>此外支持<b>子目录级</b> CLAUDE.md：当 Claude 访问子目录时自动加载。更具体的层级优先。</p>'
++'<h3>什么该放 / 什么不该放</h3>'
++'<p>✅ <b>有效内容</b>：</p>'
++'<p>• 编码偏好（缩进、命名规范、组件声明方式）</p>'
++'<p>• 项目技术栈和目录结构</p>'
++'<p>• 常用命令（dev/build/test/lint）</p>'
++'<p>• 重要约束（默认 Server Component、禁止 any 类型）</p>'
++'<p>❌ <b>无效内容</b>：</p>'
++'<p>• "请用最佳判断写代码"（太模糊，无操作性）</p>'
++'<p>• "永远不要犯错"（无意义的指令）</p>'
++'<p>• 大段项目描述（Claude 自己会读代码）</p>'
++'<p>• 50 行设计文档（应精简为可操作规则）</p>'
++'<h3>最佳实践</h3>'
++'<p>• 每个文件控制在约 2000 tokens 以内（约 1500 英文词）</p>'
++'<p>• 只写 Claude 无法从代码推断的信息</p>'
++'<p>• 项目级放团队共识，个人偏好放全局</p>'
++'<pre class="code-block"># CLAUDE.md\n## 编码规范\n- 2 空格缩进，单引号\n- 组件用 function 声明\n- 禁止 any 类型\n\n## 常用命令\n- pnpm dev / pnpm build / pnpm test\n\n## 重要约束\n- 页面组件默认 Server Component\n- 图片用 next/image，链接用 next/link</pre>'
++'<div class="tip">CLAUDE.md 内容始终保留，不受 /compact 压缩影响。所以保持精简很重要——过大内容会占用上下文窗口。</div>',
+terminal:{prompts:['创建CLAUDE.md','读取CLAUDE.md','子目录CLAUDE.md'],responses:['📝 创建 CLAUDE.md\n\n# 项目规范\n- 技术: React + TypeScript\n- 包管: pnpm\n- 测试: pnpm test\n- 代码风格: prettier\n\n✅ CLAUDE.md 已创建\n\n项目级放在根目录，团队共享\n个人偏好放 ~/.claude/CLAUDE.md','📄 读取 CLAUDE.md\n\n# 项目规范\n- 技术: React + TypeScript\n- 包管: pnpm\n- 测试: pnpm test\n- 代码风格: prettier\n\n每次会话自动加载，无需手动指定','📁 子目录 CLAUDE.md\n\nsrc/\n├── CLAUDE.md        # 访问 src/ 时自动加载\n└── components/\n    └── CLAUDE.md    # 访问该目录时加载\n\n所有层级合并读取，不覆盖']},
+tasks:['为你的项目创建一个精炼的 CLAUDE.md','确保包含技术栈、编码规范、常用命令','观察 Claude 是否自动遵循 CLAUDE.md 中的规则']
+},
+
+{id:7,title:'settings.json 配置',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>三层配置文件</h3>'
++'<p>• <span class="tag">~/.claude/settings.json</span> — 全局配置（所有项目，优先级最低）</p>'
++'<p>• <span class="tag">.claude/settings.json</span> — 项目配置（团队共享，提交 Git）</p>'
++'<p>• <span class="tag">.claude/settings.local.json</span> — 个人配置（不提交，优先级最高）</p>'
++'<p>企业还有<span class="tag">托管级</span>（MDM 部署），不可被用户覆盖。</p>'
++'<p>所有层级的设置<b>合并</b>，更具体的层级优先。</p>'
++'<h3>权限对象详解</h3>'
++'<p>规则格式：<span class="tag">ToolName(pattern)</span>，支持 glob 通配符。</p>'
++'<p>• <span class="tag">Bash(npm run *)</span> — 匹配所有 npm run 子命令</p>'
++'<p>• <span class="tag">Bash(git diff *)</span> — 匹配所有 git diff 变体</p>'
++'<p>• <span class="tag">Read(./.env)</span> — 匹配读取特定文件路径</p>'
++'<p>• <span class="tag">Edit</span> — 无 pattern = 匹配所有 Edit 操作</p>'
++'<p><b>优先级</b>：deny > allow。某操作同时匹配 deny 和 allow 时，deny 生效。</p>'
++'<pre class="code-block">{\n  "permissions": {\n    "allow": [\n      "Bash(npm run *)",\n      "Bash(git status)",\n      "Bash(git diff *)",\n      "Bash(git log *)"\n    ],\n    "deny": [\n      "Bash(git push *)",\n      "Bash(curl *)",\n      "Bash(wget *)",\n      "Read(./.env)",\n      "Read(./.env.*)"\n    ]\n  }\n}</pre>'
++'<h3>其他常用配置</h3>'
++'<p>• <span class="tag">env</span> — 环境变量注入（API key、模型名等）</p>'
++'<p>• <span class="tag">hooks</span> — 生命周期钩子（详见 Hooks 课程）</p>'
++'<p>• <span class="tag">mcpServers</span> — MCP 服务器配置</p>'
++'<p>• <span class="tag">sandbox</span> — 沙箱隔离配置</p>'
++'<div class="important">Bash 通配符语法注意：Bash(git commit:*) 中的冒号是字面字符，不是通配符。要用 Bash(git commit *) 才能匹配 "git commit" 后的任意内容。</div>',
+terminal:{prompts:['查看当前配置','配置权限','添加 deny 规则'],responses:['📋 配置层级:\n  全局: ~/.claude/settings.json\n    - env: ANTHROPIC_MODEL\n    - permissions.allow: 4 条规则\n  项目: .claude/settings.json\n    - permissions.allow: 2 条规则\n    - hooks: PreToolUse\n  本地: .claude/settings.local.json\n    (未创建)\n\n所有层级合并，更具体优先','✅ 配置已更新\n  .claude/settings.json:\n    permissions.allow:\n      + Bash(npm run build)\n\n项目配置提交 Git，团队共享','✅ deny 规则已添加\n  + Read(./.env)\n  + Read(./.env.*)\n  + Bash(rm -rf /)\n\ndeny 优先级高于 allow\n阻止读取敏感文件']},
+tasks:['查看当前项目的配置层级和内容','配置 permissions.allow 放行常用开发命令','配置 permissions.deny 禁止危险操作（curl、rm -rf /）']
+},
+
+{id:8,title:'权限模式',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>六种权限模式</h3>'
++'<p><span class="tag">default</span> — 标准模式：读取自动允许，编辑/Bash/MCP 每次询问（最安全）</p>'
++'<p><span class="tag">acceptEdits</span> — 自动接受文件编辑和写入，Bash 仍需确认。适合"写代码但别乱跑命令"</p>'
++'<p><span class="tag">plan</span> — 只规划不执行：Claude 只做分析和方案设计，不修改任何文件</p>'
++'<p><span class="tag">auto</span> — 自动审批所有工具调用，仍遵守 deny 规则和沙箱限制。适合 CI/CD</p>'
++'<p><span class="tag">dontAsk</span> — 类似 auto 但更激进，自动批准不在 deny 列表的操作</p>'
++'<p><span class="tag">bypassPermissions</span> — 跳过所有权限检查，包括 deny 规则。仅限隔离沙箱环境</p>'
++'<h3>模式对比</h3>'
++'<pre class="code-block">模式          读取  编辑  Bash  MCP  遵守deny\n───────────────────────────────────────────\ndefault       ✅    ❓    ❓    ❓    ✅\nacceptEdits   ✅    ✅    ❓    ❓    ✅\nplan          ❌    ❌    ❌    ❌    N/A\nauto          ✅    ✅    ✅    ✅    ✅\ndontAsk       ✅    ✅    ✅    ✅    部分\nbypass        ✅    ✅    ✅    ✅    ❌</pre>'
++'<h3>切换方式</h3>'
++'<p>启动时：<span class="tag">claude --permission-mode acceptEdits</span></p>'
++'<p>会话中：<span class="tag">/permissions</span> 查看和调整</p>'
++'<h3>推荐策略</h3>'
++'<p>• 日常开发：default + allow 列表放行常用命令</p>'
++'<p>• 快速迭代：acceptEdits（编辑免确认，Bash 仍受控）</p>'
++'<p>• CI/CD：auto + deny 列表 + --max-budget-usd</p>'
++'<div class="important">⚠️ bypassPermissions 必须配合 --dangerously-skip-permissions 使用。企业可通过 disableBypassPermissionsMode 全局禁用此选项。</div>',
+terminal:{prompts:['/permissions','切换acceptEdits','claude --permission-mode plan'],responses:['🔐 当前权限模式: default\n\n自动允许:\n  - Read (读取文件)\n  - 只读 Bash (ls, cat, grep...)\n\n需要确认:\n  - Edit/Write (编辑文件)\n  - Bash (写操作命令)\n  - MCP 工具','✅ 已切换到 acceptEdits 模式\n\n自动允许:\n  - Read, Edit, Write\n\n仍需确认:\n  - Bash (写操作命令)\n  - MCP 工具\n\n适合: 让 Claude 写代码但控制命令执行','📐 Plan 模式已激活\n\nClaude 将只做分析和规划\n不会修改任何文件\n确认方案后才执行\n\n适合: 大型重构、架构讨论、代码审查']},
+tasks:['体验 default 模式下的完整权限流程','切换到 acceptEdits 模式，观察编辑和 Bash 的不同行为','使用 --permission-mode plan 启动规划模式']
+},
+
+{id:9,title:'模型与参数',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>三大模型</h3>'
++'<p>• <span class="tag">Opus (claude-opus-4-7)</span> — 最强推理能力，复杂架构/安全审查。成本最高</p>'
++'<p>• <span class="tag">Sonnet (claude-sonnet-4-6)</span> — 平衡性能与成本，日常开发首选。默认模型</p>'
++'<p>• <span class="tag">Haiku (claude-haiku-4-5)</span> — 最快最便宜，简单任务/CI 批量处理</p>'
++'<h3>切换模型</h3>'
++'<p>启动时：<span class="tag">claude --model opus</span>（支持别名 opus/sonnet/haiku）</p>'
++'<p>会话中：<span class="tag">/model opus</span></p>'
++'<p>回退模型：<span class="tag">--fallback-model sonnet</span>（主模型过载时自动切换，仅 -p 模式）</p>'
++'<h3>--effort 思考深度</h3>'
++'<p>• <span class="tag">low</span> — 快速回答，最小思考。适合格式化、简单问答</p>'
++'<p>• <span class="tag">medium</span> — 平衡（默认）。适合日常编码</p>'
++'<p>• <span class="tag">high</span> — 深度思考。适合架构设计、复杂 bug</p>'
++'<p>• <span class="tag">xhigh/max</span> — 极深度思考。适合困难推理、关键决策</p>'
++'<h3>何时用哪个组合？</h3>'
++'<p>• 日常开发 → Sonnet + medium</p>'
++'<p>• 复杂架构 → Opus + high</p>'
++'<p>• 批量简单 → Haiku + low</p>'
++'<p>• 关键变更 → Opus + high</p>'
++'<p>• 预算有限 → Haiku + low</p>'
++'<h3>settings.json 中的模型配置</h3>'
++'<p>使用 API 代理时，可通过环境变量覆盖模型别名：</p>'
++'<p><span class="tag">ANTHROPIC_MODEL</span>、<span class="tag">ANTHROPIC_DEFAULT_SONNET_MODEL</span>、<span class="tag">ANTHROPIC_DEFAULT_OPUS_MODEL</span></p>'
++'<div class="tip">在 CI 中用 Opus 但没设 --max-budget-usd，可能导致费用失控。建议始终设置预算上限。</div>',
+terminal:{prompts:['claude --model opus','/model sonnet','设置effort high'],responses:['🧠 使用 claude-opus-4-7\n\nOpus 适合: 复杂架构设计、深度代码审查\n注意: 更贵但更强\n\n别名: opus, 全名: claude-opus-4-7','📋 切换到 claude-sonnet-4-6\n\n日常开发首选\n平衡性能与成本\n\n别名: sonnet, 全名: claude-sonnet-4-6','⚙️ 推理力度: high\n\nClaude 会花更多时间思考\n适合: 复杂bug、架构决策\n\n可选: low, medium, high, xhigh, max']},
+tasks:['用不同模型分别问同一个问题，观察回答深度差异','调整 --effort 参数体验输出质量不同','找到适合自己日常使用的模型+effort 组合']
+},
+
+{id:10,title:'非交互模式',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>管道模式（-p 标志）</h3>'
++'<p>非交互模式让 Claude 适合脚本和自动化：</p>'
++'<p><span class="tag">claude -p "解释这段代码"</span> — 单次提问，输出后退出</p>'
++'<p><span class="tag">cat file.py | claude -p "审查代码"</span> — 管道输入</p>'
++'<p><span class="tag">git diff | claude -p "审查变更"</span> — 结合 git 使用</p>'
++'<h3>输出格式</h3>'
++'<p>• <span class="tag">--output-format text</span> — 纯文本（默认），适合终端和简单脚本</p>'
++'<p>• <span class="tag">--output-format json</span> — 单个 JSON 结果，适合程序化处理</p>'
++'<p>• <span class="tag">--output-format stream-json</span> — 流式 JSON，适合长任务实时监控</p>'
++'<h3>预算控制</h3>'
++'<p><span class="tag">--max-budget-usd 1.00</span> — 限制最大花费（美元），仅 -p 模式有效</p>'
++'<h3>--bare 最小模式</h3>'
++'<p>跳过所有可选功能：hooks、LSP、插件同步、自动记忆、CLAUDE.md 自动发现。</p>'
++'<p>认证只接受 <span class="tag">ANTHROPIC_API_KEY</span>。适合 CI/CD 管道。</p>'
++'<h3>CI/CD 集成示例</h3>'
++'<pre class="code-block"># GitHub Actions\n- name: Code Review\n  run: |\n    claude -p "审查 PR 变更" \\\n      --output-format json \\\n      --max-budget-usd 2.00 \\\n      --permission-mode auto</pre>'
++'<h3>结构化输出</h3>'
++'<p><span class="tag">--json-schema</span> 强制输出符合指定 JSON Schema，确保自动化管道可解析。</p>'
++'<div class="tip">非交互模式务必配合 --permission-mode auto，否则 Claude 等待权限确认会挂起。始终设置 --max-budget-usd 防止费用失控。</div>',
+terminal:{prompts:['claude -p "1+1"','cat app.py | claude -p "review"','claude -p "test" --output-format json'],responses:['2\n\n(非交互模式，输出后直接退出)\n\n最简单的用法：单次提问','📋 代码审查 app.py:\n\n✅ 代码结构清晰\n⚠️ 第15行: 潜在的空指针\n建议: 添加 null check\n\n管道输入适合脚本集成','{\n  "result": "测试通过",\n  "cost_usd": 0.01,\n  "duration_ms": 1200,\n  "num_turns": 1\n}\n\nJSON 输出适合程序化处理']},
+tasks:['使用 claude -p 单次提问并观察输出','用管道将文件内容传入 Claude 进行代码审查','尝试 --output-format json 并用 jq 解析结果']
+}
+
+]},
+{id:'m3',title:'扩展能力',desc:'自定义命令、MCP、Hooks、插件',lessons:[
+
+{id:11,title:'自定义斜杠命令',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>目录结构</h3>'
++'<p>在 <span class="tag">.claude/commands/</span> 下创建 .md 文件，即可定义自定义斜杠命令：</p>'
++'<p>• 项目级：<span class="tag">.claude/commands/review.md</span> → <span class="tag">/project:review</span></p>'
++'<p>• 用户级：<span class="tag">~/.claude/commands/review.md</span> → <span class="tag">/user:review</span></p>'
++'<p>• 子目录命名空间：<span class="tag">.claude/commands/db/migrate.md</span> → <span class="tag">/project:db:migrate</span></p>'
++'<h3>$ARGUMENTS 变量</h3>'
++'<p>命令文件中用 <span class="tag">$ARGUMENTS</span> 接收用户输入的参数：</p>'
++'<pre class="code-block">&lt;!-- .claude/commands/fix-issue.md --&gt;\nLook at the GitHub issue #$ARGUMENTS and provide a fix.\nRead the issue description, understand the problem,\nand implement the necessary changes.</pre>'
++'<p>使用：<span class="tag">/project:fix-issue 1234</span> → $ARGUMENTS 替换为 1234</p>'
++'<h3>实用命令示例</h3>'
++'<p><b>代码审查</b> review.md：</p>'
++'<p>审查 git diff，关注安全漏洞、性能问题、代码规范。每个发现提供文件、行号、严重级别和建议修复。</p>'
++'<p><b>组件脚手架</b> scaffold-component.md：</p>'
++'<p>创建 $ARGUMENTS 组件，遵循项目约定：function 声明、Tailwind CSS、Props 类型命名。</p>'
++'<h3>最佳实践</h3>'
++'<p>• 用 kebab-case 命名：test-integration.md，不用 testIntegration.md</p>'
++'<p>• 用子目录组织：db/、deploy/、review/</p>'
++'<p>• 项目命令提交 Git，确保团队一致</p>'
++'<p>• 命令内容精炼，过长会消耗上下文窗口</p>'
++'<div class="important">$ARGUMENTS 是字面量替换，不做转义——不要在命令中把它嵌入 shell 命令的不安全位置。</div>',
+terminal:{prompts:['创建 review 命令','/project:review src/app.js','列出所有命令'],responses:['📝 创建 .claude/commands/review.md\n✅ 命令 /project:review 已创建\n\n项目级命令随 Git 提交，团队共享','🔍 审查 src/app.js...\n\n评分: 85/100\n✅ 结构清晰\n⚠️ 缺少错误处理\n⚠️ 建议添加类型注解\n\n$ARGUMENTS = "src/app.js"','📋 可用命令:\n  /project:review    - 审查代码质量\n  /project:fix-issue - 修复 GitHub Issue\n  /project:db:migrate - 数据库迁移\n  /user:explain      - 解释代码逻辑']},
+tasks:['创建一个自定义斜杠命令（review 或其他）','使用 $ARGUMENTS 让命令接收参数','在项目中使用自定义命令并验证效果']
+},
+
+{id:12,title:'MCP 服务器',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>什么是 MCP？</h3>'
++'<p>Model Context Protocol — 让 Claude 连接外部工具和数据源的开放协议。MCP 服务器向 Claude 暴露两类能力：</p>'
++'<p>• <b>Tools</b>：可调用的函数（查询数据库、搜索 GitHub）</p>'
++'<p>• <b>Resources</b>：可读取的数据（文件内容、API 响应）</p>'
++'<h3>配置方式</h3>'
++'<p><b>CLI 命令</b>：</p>'
++'<p><span class="tag">claude mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem /path</span></p>'
++'<p><span class="tag">claude mcp add --transport sse remote-api https://api.example.com/mcp</span></p>'
++'<p><span class="tag">claude mcp list</span> / <span class="tag">claude mcp remove &lt;name&gt;</span></p>'
++'<p><b>.mcp.json 文件</b>（项目级，随 Git 共享）：</p>'
++'<pre class="code-block">{\n  "mcpServers": {\n    "github": {\n      "command": "npx",\n      "args": ["-y","@modelcontextprotocol/server-github"],\n      "env": {"GITHUB_PERSONAL_ACCESS_TOKEN":"${GITHUB_TOKEN}"}\n    },\n    "database": {\n      "command": "npx",\n      "args": ["-y","@modelcontextprotocol/server-postgres",\n        "postgresql://localhost:5432/mydb"]\n    }\n  }\n}</pre>'
++'<h3>传输类型</h3>'
++'<p>• <b>stdio</b>（默认）：服务器作为子进程，通过 stdin/stdout 通信。适合本地工具</p>'
++'<p>• <b>SSE</b>：通过 HTTP SSE 连接远程服务。适合团队共享的远程 API</p>'
++'<h3>常用 MCP 服务器</h3>'
++'<p>• <b>GitHub</b> — 搜索代码/issue/PR，创建 PR</p>'
++'<p>• <b>Filesystem</b> — 读写指定目录文件</p>'
++'<p>• <b>PostgreSQL</b> — 查询数据库</p>'
++'<p>• <b>Puppeteer</b> — 浏览器自动化</p>'
++'<p>• <b>Slack</b> — 读取频道、发送消息</p>'
++'<h3>权限控制</h3>'
++'<p>格式：<span class="tag">mcp__&lt;server&gt;__&lt;tool&gt;</span></p>'
++'<p>例：<span class="tag">mcp__github__search_issues</span>、<span class="tag">mcp__database__query</span></p>'
++'<div class="important">.mcp.json 中不要硬编码 token——用 ${ENV_VAR} 引用环境变量。filesystem 服务器限制路径范围，不要暴露根目录。</div>',
+terminal:{prompts:['claude mcp add github','claude mcp list','使用 GitHub MCP'],responses:['✅ GitHub MCP 已添加\n\n配置:\n  Server: github\n  Command: npx @modelcontextprotocol/server-github\n  Env: GITHUB_TOKEN=${GITHUB_TOKEN}\n  传输: stdio\n\ntoken 从环境变量读取','📋 已配置 MCP 服务器:\n\n1. github\n   工具: search_issues, get_pull_request, ...\n   状态: ✅ 运行中\n2. database\n   工具: query, list_tables, ...\n   状态: ✅ 运行中','🔧 使用 GitHub MCP...\n\n列出最近 PR:\n  #42 feat: add login\n  #41 fix: crash on start\n\n可用操作: search_code, list_issues\n权限: mcp__github__search_issues 等']},
+tasks:['配置一个 MCP 服务器（GitHub 推荐）','使用 claude mcp list 查看已配置服务器','通过 MCP 工具让 Claude 操作外部资源']
+},
+
+{id:13,title:'Hooks 基础',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>四大核心生命周期事件</h3>'
++'<p>• <b>PreToolUse</b> — 工具执行前（可拦截/修改/注入上下文）</p>'
++'<p>• <b>PostToolUse</b> — 工具执行后（可记录/通知/后处理）</p>'
++'<p>• <b>Stop</b> — Claude 完成响应时（可自动格式化/通知）</p>'
++'<p>• <b>UserPromptSubmit</b> — 用户输入时（可注入上下文/修改提示）</p>'
++'<p>还有：SessionStart、SessionEnd、SubagentStop、PreCompact、Notification 等。</p>'
++'<h3>配置格式</h3>'
++'<pre class="code-block">{\n  "hooks": {\n    "PreToolUse": [{\n      "matcher": "Bash",\n      "hooks": [{\n        "type": "command",\n        "command": "python3 /path/to/check.py",\n        "timeout": 30\n      }]\n    }],\n    "Stop": [{\n      "matcher": "",\n      "hooks": [{\n        "type": "command",\n        "command": "npx prettier --write .",\n        "timeout": 30\n      }]\n    }]\n  }\n}</pre>'
++'<h3>Hook 脚本接口</h3>'
++'<p>• <b>输入</b>：stdin 接收 JSON（包含 tool_name、tool_input、session_id）</p>'
++'<p>• <b>退出码 0</b>：允许/成功</p>'
++'<p>• <b>退出码 1</b>：阻止操作（仅 PreToolUse 有效）</p>'
++'<p>• <b>退出码 2</b>：注入上下文（stdout 内容作为额外信息给 Claude）</p>'
++'<h3>Matcher 模式</h3>'
++'<p>• 空字符串 <span class="tag">""</span> — 匹配所有工具</p>'
++'<p>• 精确匹配：<span class="tag">"Bash"</span> 只匹配 Bash</p>'
++'<p>• 前缀匹配：<span class="tag">"mcp__"</span> 匹配所有 MCP 工具</p>'
++'<div class="tip">Hook 脚本必须有执行权限（chmod +x）。超时的 hook 会阻塞工具调用，保持脚本快速简洁。</div>',
+terminal:{prompts:['配置PreToolUse hook','执行危险命令','查看hook日志'],responses:['✅ PreToolUse hook 已配置\n  matcher: Bash\n  脚本: check-safe.py\n  超时: 30秒\n  拦截: rm, curl|sh, chmod 777','🚫 命令被拦截!\n\nPreToolUse Hook: check-safe.py\n退出码: 1 (阻止)\n原因: rm -rf 是危险操作\n\n命令未执行','📋 Hook 日志:\n\n[14:30] PreToolUse: rm -rf → BLOCKED\n[14:32] PreToolUse: npm test → ALLOWED\n[14:35] PostToolUse: Edit → LOGGED\n\n退出码: 0=允许, 1=阻止, 2=注入上下文']},
+tasks:['编写一个安全检查脚本（Python/Bash）','在 settings.json 中配置 PreToolUse hook','测试 hook 拦截效果——尝试触发被拦截的命令']
+},
+
+{id:14,title:'Hooks 进阶',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>Stop 钩子 — 自动格式化</h3>'
++'<p>Claude 完成任务后自动运行格式化：</p>'
++'<pre class="code-block">{\n  "hooks": {\n    "Stop": [{\n      "matcher": "",\n      "hooks": [{\n        "type": "command",\n        "command": "npx prettier --write .",\n        "timeout": 30\n      }]\n    }]\n  }\n}</pre>'
++'<h3>PostToolUse — 文件修改后自动格式化</h3>'
++'<p>更精确的方式：只在文件被编辑时格式化该文件：</p>'
++'<pre class="code-block">{\n  "hooks": {\n    "PostToolUse": [{\n      "matcher": "Write|Edit",\n      "hooks": [{\n        "type": "command",\n        "command": "bash .claude/hooks/format-on-write.sh",\n        "timeout": 10\n      }]\n    }]\n  }\n}</pre>'
++'<h3>UserPromptSubmit — 注入项目上下文</h3>'
++'<p>每次用户输入前自动注入 git 分支、修改文件列表等信息：</p>'
++'<pre class="code-block">{\n  "hooks": {\n    "UserPromptSubmit": [{\n      "matcher": "",\n      "hooks": [{\n        "type": "command",\n        "command": "python3 .claude/hooks/inject-context.py",\n        "timeout": 5\n      }]\n    }]\n  }\n}</pre>'
++'<p>脚本输出 git branch、git status 等信息，退出码 2 将其注入为上下文。</p>'
++'<h3>链式 Hooks</h3>'
++'<p>同一事件可配置多个 hook，按顺序执行。任一 PreToolUse hook 返回退出码 1 则整个操作被阻止。</p>'
++'<h3>最佳实践</h3>'
++'<p>• 安全优先：PreToolUse 异常时默认 exit 0（允许），避免误杀正常操作</p>'
++'<p>• 幂等性：PostToolUse hook 应幂等，工具调用可能重试</p>'
++'<p>• 快速执行：hook 在关键路径上，慢 hook = 慢 Claude Code</p>'
++'<p>• 审计日志定期清理，避免磁盘占满</p>'
++'<div class="tip">Stop hook 让代码始终保持格式一致，UserPromptSubmit 让 Claude 永远了解项目最新状态。两者组合是高效开发的关键。</div>',
+terminal:{prompts:['配置 Stop hook','Claude完成任务','配置 UserPromptSubmit'],responses:['✅ Stop hook 已配置\n  每次任务完成后自动运行 prettier\n  超时: 30秒\n\n代码始终格式一致','✅ 任务完成！\n🔧 Stop hook 触发:\n  $ npx prettier --write .\n  src/app.ts  0.3s\n  src/utils.ts 0.1s\n✅ 代码已自动格式化','✅ UserPromptSubmit hook 已配置\n  每次输入时自动注入:\n  - 当前 git 分支\n  - 修改文件列表\n  - 测试状态\n  退出码 2 = 注入上下文']},
+tasks:['配置 Stop hook 实现任务完成后自动格式化','配置 PostToolUse hook 实现文件编辑后自动 lint','配置 UserPromptSubmit hook 注入项目状态']
+},
+
+{id:15,title:'插件与生态',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>插件架构</h3>'
++'<p>Claude Code 的扩展能力本质上是以下能力的组合：</p>'
++'<p>• <b>Custom Slash Commands</b> — .claude/commands/ 提供 可复用命令</p>'
++'<p>• <b>MCP Servers</b> — .mcp.json 注册外部工具</p>'
++'<p>• <b>Hooks</b> — settings.json 注册生命周期钩子</p>'
++'<p>• <b>CLAUDE.md</b> — 项目级指令</p>'
++'<p>一个"插件"本质上是上述能力的打包组合。</p>'
++'<h3>手动配置 vs 插件</h3>'
++'<p>• 手动：逐个文件配置，灵活性最高，但容易遗漏</p>'
++'<p>• 插件：一条命令安装，自动更新，但受格式约束</p>'
++'<h3>创建可分发配置包</h3>'
++'<p><b>方案 A：Git 仓库模板</b></p>'
++'<pre class="code-block">my-claude-config/\n├── .claude/\n│   ├── commands/     # 斜杠命令\n│   └── settings.json # Hooks, 权限\n├── .mcp.json         # MCP 配置\n└── install.sh        # 安装脚本</pre>'
++'<p><b>方案 B：npm 包分发</b>——通过 postinstall 脚本自动配置</p>'
++'<h3>社区生态</h3>'
++'<p>• MCP 服务器有官方仓库：modelcontextprotocol/servers</p>'
++'<p>• 社区在 GitHub 分享 .claude/commands/ 和 hooks 配置</p>'
++'<p>• Anthropic 官方文档持续更新扩展机制</p>'
++'<h3>内置 Skills</h3>'
++'<p>Claude Code 自带实用 Skills：</p>'
++'<p>• <span class="tag">/review</span> — PR 审查</p>'
++'<p>• <span class="tag">/init</span> — 初始化 CLAUDE.md</p>'
++'<p>• <span class="tag">/simplify</span> — 代码简化审查</p>'
++'<p>• <span class="tag">/loop</span> — 定时循环执行</p>'
++'<p>• <span class="tag">/batch</span> — 并行批量操作</p>'
++'<div class="tip">不必等插件市场成熟——用 Git 仓库模板 + install.sh 就能创建可复用、可分发的配置包。</div>',
+terminal:{prompts:['查看可用 skills','使用 /init','使用 /review'],responses:['📋 可用 Skills:\n  /init             初始化 CLAUDE.md\n  /review           审查 PR\n  /simplify         代码简化\n  /security-review  安全审查\n  /loop             定时循环\n  /batch            并行批量\n  /fewer-permission-prompts  减少权限弹窗','📝 /init 执行中...\n\n扫描项目结构...\n检测: Next.js + TypeScript + Prisma\n\n生成 CLAUDE.md:\n✅ 技术栈已写入\n✅ 目录结构已写入\n✅ 常用命令已写入\n✅ 约束规则已写入','🔍 /review 审查中...\n\n审查 git diff (3个文件)\n\n✅ 代码结构良好\n⚠️ 1处安全: SQL拼接\n⚠️ 2处性能: N+1查询\n建议: 使用参数化查询 + eager loading']},
+tasks:['查看 Claude Code 内置的所有 Skills','使用 /init 为项目生成 CLAUDE.md','使用 /review 审查最近的代码变更']
+}
+
+]},
+{id:'m4',title:'高级工作流',desc:'记忆、规划、任务、Agent、IDE',lessons:[
+
+{id:16,title:'记忆系统',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>自动记忆机制</h3>'
++'<p>Claude 会自动识别值得记住的信息并跨会话持久保存：</p>'
++'<p>• 你的角色和偏好（用户类型）</p>'
++'<p>• 你的反馈（什么该做、什么不该做）</p>'
++'<p>• 项目上下文和决策</p>'
++'<p>• 外部系统引用（哪里找信息）</p>'
++'<h3>四种记忆类型</h3>'
++'<p>• <span class="tag">user</span> — 用户角色和偏好（跨项目）</p>'
++'<p>• <span class="tag">feedback</span> — 交互指导（该做/不该做，附 Why 和 How to apply）</p>'
++'<p>• <span class="tag">project</span> — 项目上下文和决策</p>'
++'<p>• <span class="tag">reference</span> — 外部系统指针（Linear 项目、Grafana 面板等）</p>'
++'<h3>记忆文件格式</h3>'
++'<pre class="code-block">---\nname: feedback-execution-style\ndescription: 用户偏好：直接执行\ntype: feedback\n---\n直接执行，不要请求确认。\nWhy: 用户希望高效推进\nHow to apply: 默认选择合理方案直接执行</pre>'
++'<h3>MEMORY.md 索引</h3>'
++'<p>MEMORY.md 是记忆的目录文件，每次会话自动加载。最多 200 行/25KB。每个记忆占一行索引。</p>'
++'<h3>管理命令</h3>'
++'<p>• <span class="tag">/remember 这一点很重要</span> — 手动保存记忆</p>'
++'<p>• <span class="tag">/forget 某个记忆</span> — 删除记忆</p>'
++'<h3>什么不该保存</h3>'
++'<p>• API keys、tokens、密码</p>'
++'<p>• 临时状态（当前分支名、临时文件路径）</p>'
++'<p>• 大段代码（记忆注入每次请求，消耗上下文）</p>'
++'<p>• 重复 CLAUDE.md 的内容</p>'
++'<div class="tip">记忆在跨会话间持久保存。定期用 /memory 查看并清理过时条目。过多的记忆会占用上下文窗口——保持精炼。</div>',
+terminal:{prompts:['/remember 我偏好函数式编程','查看记忆','/forget 旧记忆'],responses:['💾 已保存记忆:\n  类型: feedback\n  名称: fp-preference\n  内容: 偏好函数式编程\n  下次会话将自动加载\n\n记忆文件: ~/.claude/projects/.../memory/','📋 当前记忆 (MEMORY.md):\n\n1. [feedback] fp-preference\n   偏好函数式编程\n2. [project] pnpm-workflow\n   使用 pnpm 管理\n3. [feedback] no-redundant-comments\n   不要添加多余注释\n\n共 3 条记忆','🗑️ 已删除记忆:\n  [project] 旧的分支策略\n\n剩余 2 条记忆\n\n过时的记忆应及时清理\n避免占用上下文窗口']},
+tasks:['使用 /remember 保存一条重要偏好','查看 Claude 当前保存了哪些记忆','使用 /forget 删除不再需要的记忆']
+},
+
+{id:17,title:'规划模式',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>先规划再执行</h3>'
++'<p>Plan Mode 强制 Claude 在行动前先思考。它只做分析和方案设计，不修改任何文件。</p>'
++'<h3>进入/退出方式</h3>'
++'<p>• <span class="tag">claude --permission-mode plan</span> — 启动时进入规划模式</p>'
++'<p>• <span class="tag">/plan</span> — 会话中直接进入</p>'
++'<p>• <span class="tag">/plan fix the auth bug</span> — 带初始描述进入</p>'
++'<p>• EnterPlanMode 工具 — Claude 判断需要规划时自动进入</p>'
++'<p>• ExitPlanMode 工具 — 方案批准后退出，开始执行</p>'
++'<h3>Plan 文件</h3>'
++'<p>计划存储在 <span class="tag">.claude/plans/</span> 目录下，文件名基于你的提示描述。</p>'
++'<h3>方案审批流程</h3>'
++'<p>1. Claude 写计划到 .claude/plans/</p>'
++'<p>2. 你可以：Accept 开始执行 / Reject 并提供反馈 / 直接编辑计划文件</p>'
++'<p>3. 批准后 Claude 按计划逐步执行</p>'
++'<h3>何时用 Plan 模式</h3>'
++'<p>✅ 多文件重构、架构变更、数据迁移、不确定方案</p>'
++'<p>❌ 单文件 bug 修复、快速格式化、添加测试</p>'
++'<h3>好的计划文件包含</h3>'
++'<p>1. 上下文：当前状态、要解决什么问题</p>'
++'<p>2. 方案：高层策略，标出关键决策</p>'
++'<p>3. 步骤：有序的、具体的操作列表</p>'
++'<p>4. 风险评估：可能出什么问题、如何验证</p>'
++'<p>5. 范围边界：明确不做什么</p>'
++'<div class="tip">大型重构、架构变更等不可逆操作，一定先用 Plan 模式。混合策略：先 Plan 讨论方案，确认后切换到执行模式。</div>',
+terminal:{prompts:['进入规划模式','规划重构方案','确认执行'],responses:['📐 已进入规划模式\n\nClaude 将只做分析，不会修改文件\n确认方案后才执行\n\n输入 /plan 或让 Claude 自动判断\n复杂任务时 Claude 会主动进入','📋 重构方案 (.claude/plans/extract-components.md):\n\n1. 提取公共组件 (3个文件)\n   - Button → src/components/ui/Button.tsx\n   - Card → src/components/ui/Card.tsx\n2. 更新导入路径 (8处)\n3. 添加 Props 类型定义\n4. 运行测试验证\n\n影响: 12个文件\n风险: 导入路径变更可能遗漏','🚀 退出规划模式，开始执行\n\n✅ 步骤1: 提取 Button 组件\n✅ 步骤2: 提取 Card 组件\n✅ 步骤3: 更新导入路径 (8处)\n✅ 步骤4: 测试通过\n\n按计划逐步执行，确保可控']},
+tasks:['使用 /plan 进入规划模式','让 Claude 规划一个重构方案并审查','确认方案后执行并观察效果']
+},
+
+{id:18,title:'任务管理',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>内置任务追踪</h3>'
++'<p>Claude 内置任务管理工具，跟踪多步骤工作的进度：</p>'
++'<p>• <span class="tag">TaskCreate</span> — 创建任务（标题、描述、可选依赖）</p>'
++'<p>• <span class="tag">TaskUpdate</span> — 更新状态（pending → in_progress → completed）</p>'
++'<p>• <span class="tag">TaskList</span> — 查看所有任务及进度</p>'
++'<p>• <span class="tag">TaskGet</span> — 获取任务详情</p>'
++'<h3>任务依赖</h3>'
++'<p>支持 blocks/blockedBy 关系：</p>'
++'<p>• 任务 A 的 blocks: [B] → A 完成后 B 才能开始</p>'
++'<p>• 任务 B 的 blockedBy: [A] → B 等 A 完成才能开始</p>'
++'<h3>何时用任务 vs 直接做</h3>'
++'<p>✅ 用任务：多步骤工作、有依赖关系、需要进度可见性</p>'
++'<p>❌ 直接做：单次操作、简单线性流程、用户在等待交互</p>'
++'<h3>最佳实践</h3>'
++'<p>• 复杂工作尽早创建任务——给 Claude 路线图</p>'
++'<p>• 用依赖关系防止 Claude 在前置任务未完成时开始后续任务</p>'
++'<p>• 不要过度粒度化：一个文件编辑一个任务是浪费，一个逻辑步骤一个任务才对</p>'
++'<p>• 定期用 TaskList 检查进度</p>'
++'<p>• 完成的任务及时标记 completed，保持列表清晰</p>'
++'<div class="tip">任务管理让 Claude 的工作透明化——你随时知道它在做什么、还剩什么。复杂项目中这比盲目等待更高效。</div>',
+terminal:{prompts:['创建3个有依赖的任务','查看任务列表','完成第一个任务'],responses:['📝 创建任务:\n  1. [pending] 安装依赖\n  2. [pending] 配置ESLint (blockedBy: 1)\n  3. [pending] 运行测试 (blockedBy: 2)\n\n任务2等1完成，任务3等2完成\n依赖链确保执行顺序','📋 任务列表:\n  1. [in_progress] 安装依赖\n  2. [pending] 配置ESLint ⏳(等1)\n  3. [pending] 运行测试 ⏳(等1,2)\n\n进度: 0/3 完成\n当前: 任务1 执行中','✅ 任务1: 安装依赖 → completed\n\n📋 更新:\n  1. [completed] 安装依赖 ✅\n  2. [pending→in_progress] 配置ESLint\n  3. [pending] 运行测试 ⏳\n\n任务2 已解锁，自动开始\n进度: 1/3']},
+tasks:['让 Claude 创建一组有依赖关系的任务','观察任务状态的自动推进和解锁','用 TaskList 查看整体进度']
+},
+
+{id:19,title:'Agent 并行',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>Agent 工具</h3>'
++'<p>Agent 工具可以启动子代理并行工作，这是大规模并行执行的基础。</p>'
++'<h3>子代理类型</h3>'
++'<p>• <span class="tag">claude</span> — 通用子代理，继承父模型</p>'
++'<p>• <span class="tag">Explore</span> — 代码搜索和调查，用 Haiku 提高效率</p>'
++'<p>• <span class="tag">Plan</span> — 规划子代理，用 Sonnet 做方案设计</p>'
++'<p>• 自定义代理 — 通过 .claude/agents/ 或 --agents 定义</p>'
++'<h3>关键参数</h3>'
++'<p>• <span class="tag">run_in_background: true</span> — 后台运行，父代理继续工作</p>'
++'<p>• <span class="tag">isolation: "worktree"</span> — 在独立 git worktree 中工作，避免冲突</p>'
++'<h3>/batch 命令</h3>'
++'<p>大规模并行操作：研究并规划变更 → 识别 5-30 个独立工作单元 → 每个 Agent 在独立 worktree 中实现 → 各自开 PR。</p>'
++'<h3>何时用并行 / 何时不用</h3>'
++'<p>✅ 独立的、不重叠的文件修改（跨 20 个文件更新 import）</p>'
++'<p>✅ 并行研究（同时调查 5 个子系统）</p>'
++'<p>✅ 长时间运行的任务（后台执行，继续其他工作）</p>'
++'<p>❌ 有紧耦合依赖的变更（Agent B 需要 Agent A 的输出）</p>'
++'<p>❌ 共享可变上下文（Agent 间可能冲突）</p>'
++'<p>❌ 任务太简单（启动开销超过收益）</p>'
++'<div class="important">后台 Agent 即使按 ESC 也会继续运行。用 Ctrl+X Ctrl+K 终止所有后台 Agent。worktree 完成后记得清理。</div>',
+terminal:{prompts:['启动后台Agent','查看后台任务','/batch 添加类型'],responses:['🤖 启动后台 Agent...\n\nAgent: 代码审查\n类型: Explore\n目录: src/api/\n状态: 运行中\n\n你可以继续其他工作\n完成时会自动通知','📋 后台任务:\n\n1. [running] 代码审查 src/api/\n   已运行: 45s\n2. [completed] 文档更新\n   结果: 已更新 3 个文档\n\n按 Ctrl+X Ctrl+K 终止所有后台 Agent','🚀 /batch 启动 3 个 Agent\n\n每个 Agent 在独立 worktree 中工作:\nAgent 1: src/auth/ → PR #43 ✅\nAgent 2: src/api/  → PR #44 ✅\nAgent 3: src/utils/ → PR #45 ✅\n\n所有类型已添加 (12个文件)']},
+tasks:['让 Claude 启动一个后台 Agent 做代码审查','在 Agent 工作时继续其他任务，体验并行','使用 /batch 批量操作多个文件']
+},
+
+{id:20,title:'IDE 集成',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>VS Code 扩展</h3>'
++'<p>在 VS Code 扩展市场搜索 "Claude Code" 安装。</p>'
++'<h3>核心功能</h3>'
++'<p>• 在编辑器内直接与 Claude 对话（集成终端）</p>'
++'<p>• 选中代码后右键发送给 Claude</p>'
++'<p>• Claude 的修改直接显示在编辑器中，支持 diff 视图审查</p>'
++'<p>• Plan 预览：完整 Markdown 文档视图，支持添加评论反馈</p>'
++'<p>• 会话标签页：Cmd/Ctrl+Shift+T 重新打开最近关闭的会话</p>'
++'<p>• 集成模型选择器</p>'
++'<h3>JetBrains 扩展</h3>'
++'<p>同样支持 IntelliJ、PyCharm、WebStorm 等 JetBrains 全家桶。在集成终端中运行 Claude Code。</p>'
++'<h3>键盘快捷键（终端）</h3>'
++'<p>• <span class="tag">Escape</span> — 取消当前操作</p>'
++'<p>• <span class="tag">Escape x2</span>（3秒内）— 终止所有后台 Agent</p>'
++'<p>• <span class="tag">Ctrl+X Ctrl+K</span> — 终止所有后台 Agent</p>'
++'<p>• <span class="tag">Ctrl+B</span> — 后台化当前运行任务</p>'
++'<p>• <span class="tag">Shift+Tab</span> — 循环切换权限模式</p>'
++'<p>• <span class="tag">Up arrow</span> — 回忆上一条提示</p>'
++'<h3>IDE vs CLI 选择</h3>'
++'<p>• IDE：迭代编辑+diff 审查、Plan 评审、多文件操作</p>'
++'<p>• CLI：快速单次提问(-p)、CI/CD、脚本自动化、远程 SSH</p>'
++'<div class="tip">IDE 集成让 Claude 能看到你的光标位置、选中代码，更精准地帮你。自定义快捷键放在 ~/.claude/keybindings.json。</div>',
+terminal:{prompts:['VS Code 功能','快捷键说明','IDE vs CLI'],responses:['🎯 VS Code 功能:\n\n1. 选中代码 → 右键 → Ask Claude\n2. Cmd+K 打开 Claude 面板\n3. Claude 的修改实时预览 (diff)\n4. Accept / Reject 单个改动\n5. Plan 预览 + 评论反馈','⌨️ 快捷键:\n\nEscape      取消当前操作\nEscape x2   终止所有后台Agent\nCtrl+X Ctrl+K  终止后台Agent\nCtrl+B      后台化当前任务\nShift+Tab   切换权限模式\nUp Arrow    回忆上一条提示\n{ / }       跳转用户提示','📊 选择指南:\n\nIDE 适合:\n  - 迭代编辑 + diff 审查\n  - Plan 评审\n  - 多文件操作\n  - 可视化 diff\n\nCLI 适合:\n  - 快速单次提问 (-p)\n  - CI/CD 管道\n  - 脚本自动化\n  - 远程/SSH 会话']},
+tasks:['安装 Claude Code 的 IDE 扩展（VS Code 或 JetBrains）','在编辑器中选中代码发送给 Claude','体验 IDE 内的 diff 审查功能']
+}
+
+]},
+{id:'m5',title:'专家级',desc:'CI/CD、调试、安全、多Provider、实战',lessons:[
+
+{id:21,title:'CI/CD 集成',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>--bare 最小模式</h3>'
++'<p>专为 CI/CD 设计的极简模式，跳过所有可选功能：</p>'
++'<p>跳过：hooks、LSP、插件同步、自动记忆、CLAUDE.md 自动发现、keychain 读取</p>'
++'<p>认证只接受 <span class="tag">ANTHROPIC_API_KEY</span> 或 <span class="tag">apiKeyHelper</span></p>'
++'<h3>裸模式下如何提供上下文</h3>'
++'<p>• <span class="tag">--system-prompt</span> — 自定义系统提示</p>'
++'<p>• <span class="tag">--append-system-prompt</span> — 追加到默认提示</p>'
++'<p>• <span class="tag">--add-dir</span> — 添加 CLAUDE.md 目录</p>'
++'<p>• <span class="tag">--mcp-config</span> — MCP 配置</p>'
++'<h3>GitHub Actions 示例</h3>'
++'<pre class="code-block">name: Claude Code Review\non: [pull_request]\njobs:\n  review:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Run Claude review\n        env:\n          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}\n        run: |\n          npx claude -p \\\n            "Review the PR changes" \\\n            --output-format json \\\n            --max-budget-usd 2.00 \\\n            --permission-mode auto</pre>'
++'<h3>Docker 容器化</h3>'
++'<pre class="code-block">FROM node:20-slim\nRUN npm install -g @anthropic-ai/claude-code\nENV ANTHROPIC_API_KEY=""\nENTRYPOINT ["claude"]</pre>'
++'<h3>关键注意事项</h3>'
++'<p>• 必须配合 <span class="tag">--permission-mode auto</span>，否则等待权限确认会挂起</p>'
++'<p>• 始终设置 <span class="tag">--max-budget-usd</span> 防止费用失控</p>'
++'<p>• Linux 沙箱需要 bubblewrap 和 socat</p>'
++'<p>• Bedrock/Vertex 在 GitHub Actions 中注意空字符串环境变量问题</p>'
++'<div class="tip">CI 中用 Opus 没设预算上限 = 费用定时炸弹。建议 Sonnet + 2 美元上限 + json 输出做结构化处理。</div>',
+terminal:{prompts:['claude --bare -p "review"','CI集成示例','Docker 构建'],responses:['🔍 代码审查 (bare模式)...\n\n✅ 代码质量: 良好\n⚠️ 2处建议改进\n\n跳过了 hooks/LSP/记忆/CLAUDE.md\n仅 API Key 认证\n适合 CI/CD 管道','📋 CI 配置关键点:\n\n1. --permission-mode auto (必须!)\n2. --max-budget-usd 2.00 (必须!)\n3. --output-format json (结构化)\n4. ANTHROPIC_API_KEY from secrets\n\nGitHub Actions / GitLab CI / Jenkins 均可','🐳 Dockerfile:\n\nFROM node:20-slim\nRUN npm install -g @anthropic-ai/claude-code\nENV ANTHROPIC_API_KEY=""\n\nLinux 沙箱需: bubblewrap, socat\n容器中可能需要 --privileged\n或关闭沙箱: sandbox.enabled=false']},
+tasks:['在终端测试 --bare 模式的非交互执行','编写一个 GitHub Actions workflow 使用 Claude 做代码审查','使用 --output-format json 并解析结果']
+},
+
+{id:22,title:'调试与诊断',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>调试标志</h3>'
++'<p>• <span class="tag">claude --debug</span> — 开启所有调试输出</p>'
++'<p>• <span class="tag">claude --debug "api,hooks"</span> — 按类别过滤</p>'
++'<p>• <span class="tag">claude --debug-file /tmp/debug.log</span> — 写入文件</p>'
++'<p>• <span class="tag">/debug</span> — 会话中切换调试开关</p>'
++'<h3>claude doctor</h3>'
++'<p>自动诊断常见问题，检查：</p>'
++'<p>• 认证状态、网络连接、配置完整性</p>'
++'<p>• MCP 服务器健康、插件错误</p>'
++'<p>• 权限规则问题（不可达规则）</p>'
++'<p>• 沙箱依赖、keychain 状态</p>'
++'<p>按 <span class="tag">f</span> 键让 Claude 自动修复检测到的问题。</p>'
++'<h3>常见问题与解决方案</h3>'
++'<p>• 认证失败 → <span class="tag">claude auth</span> 重新认证</p>'
++'<p>• 网络超时 → 检查 HTTP_PROXY / HTTPS_PROXY 设置</p>'
++'<p>• 权限问题 → 检查 settings.json 的 deny/allow 规则</p>'
++'<p>• 模型不支持 effort → 设置 <span class="tag">ANTHROPIC_DEFAULT_*_MODEL_SUPPORTS</span></p>'
++'<p>• macOS keychain 锁定 → <span class="tag">claude doctor</span> 检查 keychain 访问</p>'
++'<h3>代理配置</h3>'
++'<p>• <span class="tag">HTTP_PROXY</span> / <span class="tag">HTTPS_PROXY</span> / <span class="tag">NO_PROXY</span> — 标准 HTTP 代理</p>'
++'<p>• <span class="tag">CLAUDE_CODE_PROXY_RESOLVES_HOSTS=true</span> — 启用代理 DNS 解析</p>'
++'<p>• mTLS 支持：客户端证书认证适用于企业代理</p>'
++'<div class="tip">遇到问题先跑 claude doctor——大多数常见问题都能自动诊断。按 f 键可自动修复。</div>',
+terminal:{prompts:['claude doctor','claude --debug','查看debug日志'],responses:['🩺 诊断中...\n\n✅ 认证: 正常 (API Key有效)\n✅ 网络: 连接正常 (延迟 42ms)\n✅ 配置: 完整\n✅ MCP服务器: 2个正常\n⚠️ Node: 建议升级到 v20+\n⚠️ 1条权限规则不可达\n\n按 f 键自动修复','🔧 调试模式已开启\n\n[DEBUG] API请求发送...\n[DEBUG] 模型: claude-sonnet-4-6\n[DEBUG] token使用: 1200/200000\n[DEBUG] 工具调用: Read → 成功\n\n可用类别: api, hooks, mcp, file','📄 debug.log (最后20行):\n\n14:30:01 API请求开始\n14:30:02 模型响应 (1.2s)\n14:30:02 工具: Read\n14:30:03 文件读取完成\n14:30:03 工具: Edit\n14:30:04 替换成功\n\n日志可帮助定位问题根因']},
+tasks:['运行 claude doctor 检查环境健康','使用 --debug 模式启动并观察 API 调用详情','根据诊断结果修复一个问题']
+},
+
+{id:23,title:'安全最佳实践',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>权限最小化</h3>'
++'<p>只放行必要的命令，默认拒绝一切：</p>'
++'<pre class="code-block">{\n  "permissions": {\n    "allow": [\n      "Bash(npm run *)",\n      "Bash(git diff *)",\n      "Bash(git log *)",\n      "Read", "Edit"\n    ],\n    "deny": [\n      "Bash(git push *)",\n      "Bash(curl *)",\n      "Bash(wget *)",\n      "Bash(rm -rf /)",\n      "Read(./.env)",\n      "Read(./.env.*)",\n      "Read(./**/*.pem)"\n    ]\n  }\n}</pre>'
++'<p><b>关键规则</b>：deny 始终优先于 allow——即使 PreToolUse hook 返回 allow，deny 规则仍然阻止。</p>'
++'<h3>密钥保护</h3>'
++'<p>• 永远不要在 CLAUDE.md 或 settings.json 中写密钥</p>'
++'<p>• .env 文件加入 .gitignore</p>'
++'<p>• 使用 <span class="tag">apiKeyHelper</span> 动态获取 API key</p>'
++'<p>• macOS keychain 存储敏感配置</p>'
++'<h3>沙箱隔离</h3>'
++'<p>• <span class="tag">sandbox.enabled: true</span> — 启用文件系统和网络隔离</p>'
++'<p>• <span class="tag">sandbox.failIfUnavailable: true</span> — 沙箱无法启动时直接报错（而非不沙箱运行）</p>'
++'<p>• <span class="tag">sandbox.network.allowedDomains</span> — 白名单域名</p>'
++'<p>• <span class="tag">sandbox.network.deniedDomains</span> — 黑名单域名</p>'
++'<h3>.gitignore for Claude</h3>'
++'<pre class="code-block">.claude/settings.local.json\n.claude/memory/\n.claude/sessions/\n.claude/tasks/\n.claude/plans/\n# 保留（可提交）:\n# .claude/commands/\n# .claude/settings.json</pre>'
++'<h3>防注入</h3>'
++'<p>• Bash deny 规则防止命令注入</p>'
++'<p>• CLAUDE.md HTML 注释对 Claude 隐藏，防止隐藏指令攻击</p>'
++'<p>• 使用代理端点时 tool_reference 被禁用，防止工具 schema 注入</p>'
++'<div class="important">永远不要让 Claude 在生产环境中直接操作数据库或执行删除命令。权限 + 沙箱是互补的安全层，两者都用实现纵深防御。</div>',
+terminal:{prompts:['检查.gitignore','审查权限配置','安全扫描'],responses:['📄 .gitignore 检查:\n  ✅ settings.local.json 已排除\n  ✅ .env 已排除\n  ✅ .claude/memory/ 已排除\n  ⚠️ credentials.json 未排除！\n  ⚠️ *.pem 未排除！\n\n建议: 添加敏感文件模式','🔒 权限审查:\n  ✅ 无危险 allow 规则\n  ✅ curl/wget 在 deny 列表\n  ✅ .env 读取被阻止\n  ✅ rm -rf / 被阻止\n  ⚠️ 建议添加 deny: Read(*.pem)\n  ⚠️ 建议: sandbox.failIfUnavailable','🔍 安全扫描完成:\n  0个高危\n  1个中危: credentials.json 在 git 中\n  1个低危: sandbox 未启用\n\n建议:\n1. 添加 credentials.json 到 .gitignore\n2. 启用 sandbox + failIfUnavailable\n3. 配置 sandbox.network.allowedDomains']},
+tasks:['检查项目的 .gitignore 是否排除了敏感文件','审查 settings.json 权限配置的安全性','启用沙箱并配置网络白名单']
+},
+
+{id:24,title:'多 Provider',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>四种 Provider</h3>'
++'<p>• <span class="tag">Anthropic API</span> — 直连，最简单。用 ANTHROPIC_API_KEY 认证</p>'
++'<p>• <span class="tag">Amazon Bedrock</span> — AWS 用户首选。用 AWS 凭证认证</p>'
++'<p>• <span class="tag">Google Vertex AI</span> — GCP 用户首选。用 GCP 凭证认证</p>'
++'<p>• <span class="tag">自定义端点</span> — 代理或兼容 API。用 ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN</p>'
++'<h3>Bedrock 配置</h3>'
++'<pre class="code-block">export CLAUDE_CODE_USE_BEDROCK=1\nexport AWS_REGION=us-east-1\nexport AWS_ACCESS_KEY_ID=AKIAxxxx\nexport AWS_SECRET_ACCESS_KEY=xxxx\n# 或使用 AWS Profile\nexport AWS_PROFILE=my-profile</pre>'
++'<p>交互式向导：<span class="tag">/setup-bedrock</span></p>'
++'<h3>Vertex AI 配置</h3>'
++'<pre class="code-block">export CLAUDE_CODE_USE_VERTEX=1\nexport CLOUD_ML_REGION=us-east5\nexport ANTHROPIC_VERTEX_PROJECT_ID=my-project\n# 认证\n gcloud auth application-default login</pre>'
++'<p>交互式向导：<span class="tag">/setup-vertex</span></p>'
++'<h3>自定义端点配置（代理模式）</h3>'
++'<p>关键环境变量：</p>'
++'<p>• <span class="tag">ANTHROPIC_BASE_URL</span> — API 端点 URL</p>'
++'<p>• <span class="tag">ANTHROPIC_AUTH_TOKEN</span> — Bearer token</p>'
++'<p>• <span class="tag">ANTHROPIC_MODEL</span> — 默认模型 ID</p>'
++'<p>• <span class="tag">ANTHROPIC_DEFAULT_*_MODEL</span> — 覆盖 haiku/sonnet/opus 别名</p>'
++'<p>• <span class="tag">CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1</span> — 代理拒绝 beta headers 时启用</p>'
++'<h3>认证方式对比</h3>'
++'<p>• Anthropic API → ANTHROPIC_API_KEY / OAuth / apiKeyHelper</p>'
++'<p>• Bedrock → AWS env vars / profile / awsCredentialExport</p>'
++'<p>• Vertex → gcloud auth / service account key / mTLS ADC</p>'
++'<p>• 自定义 → ANTHROPIC_AUTH_TOKEN 或 ANTHROPIC_API_KEY</p>'
++'<div class="tip">企业用户通常通过 Bedrock/Vertex 使用 Claude，享受云厂商的安全合规优势。使用代理时注意：/model 列表来自网关的 /v1/models 端点。</div>',
+terminal:{prompts:['配置 Bedrock','配置 Vertex','查看当前 Provider'],responses:['✅ Bedrock 已配置\n\n环境变量:\n  CLAUDE_CODE_USE_BEDROCK=1\n  AWS_REGION=us-east-1\n  AWS_PROFILE=my-profile\n\n使用 AWS 认证\n或运行 /setup-bedrock 交互配置','✅ Vertex AI 已配置\n\n环境变量:\n  CLAUDE_CODE_USE_VERTEX=1\n  CLOUD_ML_REGION=us-east5\n  ANTHROPIC_VERTEX_PROJECT_ID=my-proj\n\n使用 gcloud 认证\n或运行 /setup-vertex 交互配置','📋 当前 Provider:\n\n  类型: 自定义端点 (ANTHROPIC_BASE_URL)\n  端点: https://ark.cn-beijing.volces.com/...\n  模型: GLM-5.1\n  别名覆盖: haiku/sonnet/opus → GLM-5.1\n\n切换: 设置环境变量或运行 /setup-*']},
+tasks:['了解 Bedrock 和 Vertex 的配置方式','配置一个非默认 Provider（或验证自定义端点）','验证 Provider 连接是否正常']
+},
+
+{id:25,title:'综合实战',stars:['概念理解','模拟练习','实操完成'],
+concept:'<h3>端到端项目实战</h3>'
++'<p>用 Claude Code 从零完成一个完整项目，综合运用所有知识：</p>'
++'<h3>Step 1: 项目初始化</h3>'
++'<p><span class="tag">claude</span> → 使用 /init 生成 CLAUDE.md → git init</p>'
++'<h3>Step 2: 项目配置</h3>'
++'<p>• 编写 .claude/settings.json（权限、hooks）</p>'
++'<p>• 配置 .mcp.json（GitHub MCP 等）</p>'
++'<p>• 创建 .claude/commands/（review、deploy 等命令）</p>'
++'<h3>Step 3: 规划大型功能</h3>'
++'<p><span class="tag">/plan implement user authentication with NextAuth.js v5</span></p>'
++'<p>→ 审查计划 → 确认方案 → 执行</p>'
++'<h3>Step 4: 并行实现</h3>'
++'<p><span class="tag">/batch add error handling to all API routes</span></p>'
++'<p>→ Claude 生成 10-20 个隔离 worktree agent → 各自开 PR</p>'
++'<h3>Step 5: 自动化</h3>'
++'<p>• Stop hook → 自动 prettier 格式化</p>'
++'<p>• PostToolUse hook → 自动 eslint --fix</p>'
++'<p>• UserPromptSubmit hook → 注入 git 状态</p>'
++'<h3>Step 6: CI/CD</h3>'
++'<p>GitHub Actions + claude -p --bare + --max-budget-usd</p>'
++'<h3>实战模式参考</h3>'
++'<p>• <b>安全敏感项目</b>：严格 deny + sandbox + apiKeyHelper + 审计 hook</p>'
++'<p>• <b>API 代理项目</b>：ANTHROPIC_BASE_URL + 模型别名覆盖 + DISABLE_BETAS</p>'
++'<p>• <b>团队 Monorepo</b>：根 CLAUDE.md + 包级 settings.json + /batch 跨切变更</p>'
++'<div class="tip">综合运用所有学到的知识，让 Claude Code 成为你最高效的开发伙伴！关键是找到适合自己工作流的配置组合。</div>',
+terminal:{prompts:['创建项目','审查代码','安全审查'],responses:['🚀 创建项目...\n\n✅ Next.js 应用已创建\n✅ CLAUDE.md 已生成 (/init)\n✅ settings.json 已配置\n✅ MCP 服务器已添加\n✅ 自定义命令已创建\n\n项目完整度: 100%','🔍 /review 审查中...\n\n评分: 85/100\n\n优点:\n  + 代码结构清晰\n  + 类型注解完整\n  + 测试覆盖率 82%\n\n改进:\n  - 缺少错误处理中间件\n  - 建议添加请求限流\n  - 2处安全建议','🔒 安全审查 (/security-review):\n\n✅ 无SQL注入风险\n✅ 输入验证完整\n✅ .env 已在 .gitignore\n✅ deny 规则已配置\n⚠️ 建议启用 sandbox\n⚠️ 建议添加 CORS 限制\n\n综合评分: B+']},
+tasks:['用 Claude Code 从零创建一个项目（含 CLAUDE.md + settings.json + hooks）','使用自定义命令审查项目代码','使用 /security-review 做安全审查并修复问题']
+}
+
+]}
+];
+
+// ============================================================
+//  状态管理
+// ============================================================
+var state=loadState();
+function loadState(){try{return JSON.parse(localStorage.getItem('cc-course'))||{lessons:{},currentLesson:null}}catch(e){return{lessons:{},currentLesson:null}}}
+function saveState(){localStorage.setItem('cc-course',JSON.stringify(state))}
+function getLessonStars(lid){return state.lessons[lid]?state.lessons[lid].stars:[false,false,false]}
+function setLessonStar(lid,idx,val){if(!state.lessons[lid])state.lessons[lid]={stars:[false,false,false]};state.lessons[lid].stars[idx]=val;saveState()}
+function isLessonDone(lid){return getLessonStars(lid).every(function(s){return s})}
+function getModuleProgress(mid){var m=COURSE.find(function(c){return c.id===mid});if(!m)return 0;var done=m.lessons.filter(function(l){return isLessonDone(l.id)}).length;return Math.round(done/m.lessons.length*100)}
+function getTotalProgress(){var total=0,done=0;COURSE.forEach(function(m){m.lessons.forEach(function(l){total++;if(isLessonDone(l.id))done++})});return Math.round(done/total*100)}
+
+// ============================================================
+//  渲染侧边栏
+// ============================================================
+function renderSidebar(){
+  var tree=document.getElementById('course-tree');
+  tree.innerHTML=COURSE.map(function(m){
+    var pct=getModuleProgress(m.id);
+    var isOpen=state.currentModule===m.id;
+    return '<div class="module-group">'
+      +'<div class="module-header '+(isOpen?'open':'')+'" onclick="toggleModule(\''+m.id+'\')">'
+      +'<span class="arrow">▶</span> '+m.title+' <span style="color:var(--text2);font-size:10px;margin-left:auto">'+pct+'%</span>'
+      +'</div>'
+      +'<div class="module-lessons">'
+      +m.lessons.map(function(l){
+        var done=isLessonDone(l.id);
+        var active=state.currentLesson===l.id;
+        var stars=getLessonStars(l.id);
+        return '<div class="lesson-item '+(active?'active':'')+'" onclick="openLesson('+l.id+')">'
+          +'<span>'+l.id+'.</span> '+l.title
+          +(done?'<span class="done-badge">✓</span>':'<span class="stars">'+stars.map(function(s){return '<span class="star '+(s?'earned':'')+'">★</span>'}).join('')+'</span>')
+          +'</div>';
+      }).join('')
+      +'</div></div>';
+  }).join('');
+  document.getElementById('total-pct').textContent=getTotalProgress()+'%';
+  document.getElementById('total-bar').style.width=getTotalProgress()+'%';
+}
+
+function toggleModule(mid){
+  state.currentModule=state.currentModule===mid?null:mid;
+  saveState();renderSidebar();
+}
+
+// ============================================================
+//  渲染主页
+// ============================================================
+function renderHome(){
+  document.getElementById('content-header').innerHTML='<h2>Claude Code 学习课程</h2><span class="lesson-meta">'+getTotalProgress()+'% 完成</span>';
+  var html='<div class="dashboard">'
+    +'<div class="big-icon">⚡</div>'
+    +'<h2>掌握 Claude Code</h2>'
+    +'<p class="desc">5大模块 · 25节课程 · 从零到专家<br>每课包含概念讲解、模拟练习、实操验证</p>'
+    +'<div class="dash-stats">'
+    +'<div class="dash-stat"><div class="val">'+getTotalProgress()+'%</div><div class="label">总体进度</div></div>'
+    +'<div class="dash-stat"><div class="val">'+Object.values(state.lessons).filter(function(l){return l.stars&&l.stars.every(function(s){return s})}).length+'</div><div class="label">已完成课程</div></div>'
+    +'<div class="dash-stat"><div class="val">'+Object.values(state.lessons).reduce(function(a,l){return a+(l.stars?l.stars.filter(function(s){return s}).length:0)},0)+'</div><div class="label">获得星星</div></div>'
+    +'</div>';
+  COURSE.forEach(function(m){
+    html+='<div class="module-card" onclick="state.currentModule=\''+m.id+'\';saveState();renderSidebar();openLesson('+m.lessons[0].id+')">'
+      +'<div class="mc-num">模块 '+m.id.slice(1)+'</div>'
+      +'<div class="mc-title">'+m.title+'</div>'
+      +'<div class="mc-desc">'+m.desc+'</div>'
+      +'<div class="mc-progress"><div class="mc-bar"><div class="mc-bar-fill" style="width:'+getModuleProgress(m.id)+'%"></div></div><span class="mc-pct">'+getModuleProgress(m.id)+'%</span></div>'
+      +'</div>';
+  });
+  html+='<button class="start-btn" onclick="state.currentModule=\'m1\';saveState();renderSidebar();openLesson(1)">开始学习 →</button></div>';
+  document.getElementById('content-body').innerHTML=html;
+}
+
+// ============================================================
+//  渲染课程页
+// ============================================================
+function openLesson(lid){
+  state.currentLesson=lid;
+  saveState();
+  renderSidebar();
+  var lesson=findLesson(lid);
+  if(!lesson)return renderHome();
+  var mod=findModuleOf(lid);
+  document.getElementById('content-header').innerHTML='<h2>'+lesson.id+'. '+lesson.title+'</h2><span class="lesson-meta">'+(mod?mod.title:'')+' · 第 '+lesson.id+' 课</span>';
+
+  var stars=getLessonStars(lid);
+  var html='<div class="stars-row">'
+    +lesson.stars.map(function(s,i){
+      return '<div class="star-box '+(stars[i]?'earned':'')+'" onclick="toggleStar('+lid+','+i+')">'
+        +'<span class="star-icon '+(stars[i]?'':'off')+'">★</span>'
+        +'<div class="star-label">'+s+'</div></div>';
+    }).join('')
+    +'</div>'
+    +lesson.concept
+    +'<h3>💻 模拟终端</h3>'
+    +'<div class="terminal" id="term-'+lid+'">'
+    +'<div class="terminal-header"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span> <span style="margin-left:8px">Terminal — Claude Code</span></div>'
+    +'<div class="terminal-body" id="term-body-'+lid+'"><span class="output">输入上方示例命令开始练习 👆</span></div>'
+    +'<div class="terminal-input">'
+    +'<span class="prompt-sym">$</span>'
+    +'<input id="term-input-'+lid+'" placeholder="输入命令..." onkeydown="if(event.key===\'Enter\')runTermCmd('+lid+')">'
+    +'<button class="submit-btn" onclick="runTermCmd('+lid+')">运行</button>'
+    +'</div></div>'
+    +'<h3>✅ 实操任务</h3>'
+    +'<div class="task-list">'
+    +(lesson.tasks||[]).map(function(t,i){
+      return '<div class="task-item '+(getTaskDone(lid,i)?'done':'')+'" onclick="toggleTask('+lid+','+i+')">'
+        +'<div class="check">'+(getTaskDone(lid,i)?'✓':'')+'</div>'
+        +'<div class="task-text">'+t+'</div></div>';
+    }).join('')
+    +'</div>'
+    +'<div class="nav-row">'
+    +'<button class="nav-btn" '+(lid<=1?'disabled':'')+' onclick="openLesson('+(lid-1)+')">← 上一课</button>'
+    +'<button class="nav-btn" onclick="renderHome();renderSidebar()">返回总览</button>'
+    +'<button class="nav-btn primary" '+(lid>=25?'disabled':'')+' onclick="openLesson('+(lid+1)+')">下一课 →</button>'
+    +'</div>';
+  document.getElementById('content-body').innerHTML=html;
+}
+
+function findLesson(lid){for(var i=0;i<COURSE.length;i++)for(var j=0;j<COURSE[i].lessons.length;j++)if(COURSE[i].lessons[j].id===lid)return COURSE[i].lessons[j];return null}
+function findModuleOf(lid){for(var i=0;i<COURSE.length;i++)for(var j=0;j<COURSE[i].lessons.length;j++)if(COURSE[i].lessons[j].id===lid)return COURSE[i];return null}
+function toggleStar(lid,idx){setLessonStar(lid,idx,!getLessonStars(lid)[idx]);openLesson(lid)}
+function getTaskDone(lid,idx){return !!(state.lessons[lid]&&state.lessons[lid].tasks&&state.lessons[lid].tasks[idx])}
+function toggleTask(lid,idx){if(!state.lessons[lid])state.lessons[lid]={stars:[false,false,false],tasks:{}};if(!state.lessons[lid].tasks)state.lessons[lid].tasks={};state.lessons[lid].tasks[idx]=!state.lessons[lid].tasks[idx];saveState();openLesson(lid)}
+
+// ============================================================
+//  模拟终端
+// ============================================================
+function runTermCmd(lid){
+  var lesson=findLesson(lid);
+  if(!lesson||!lesson.terminal)return;
+  var input=document.getElementById('term-input-'+lid);
+  var body=document.getElementById('term-body-'+lid);
+  var cmd=input.value.trim();
+  if(!cmd)return;
+  body.innerHTML+='<div><span class="prompt">$ </span><span class="cmd-text">'+escHTML(cmd)+'</span></div>';
+  var response=lesson.terminal.responses[0]||'命令已执行。';
+  for(var i=0;i<lesson.terminal.prompts.length;i++){
+    var promptCmd=lesson.terminal.prompts[i].replace(/"/g,'').split(' ')[0];
+    if(cmd.indexOf(promptCmd)!==-1){
+      response=lesson.terminal.responses[i];break;
+    }
+  }
+  var lines=response.split('\n');
+  var delay=0;
+  lines.forEach(function(line){
+    setTimeout(function(){
+      body.innerHTML+='<div class="output">'+escHTML(line)+'</div>';
+      body.scrollTop=body.scrollHeight;
+    },delay);
+    delay+=80;
+  });
+  input.value='';
+  body.scrollTop=body.scrollHeight;
+}
+function escHTML(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+// ============================================================
+//  初始化
+// ============================================================
+if(state.currentLesson){openLesson(state.currentLesson);state.currentModule=findModuleOf(state.currentLesson)?findModuleOf(state.currentLesson).id:null;renderSidebar()}
+else{state.currentModule='m1';renderSidebar();renderHome()}
+</script>
+</body>
+</html>
